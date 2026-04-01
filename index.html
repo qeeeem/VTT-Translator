@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VTT 字幕翻译工具</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #131318;
+    --surface-alt: #1a1a22;
+    --border: #252530;
+    --border-focus: #6366f1;
+    --text: #ebebf0;
+    --dim: #7a7a92;
+    --accent: #818cf8;
+    --accent-end: #a78bfa;
+    --green: #34d399;
+    --red: #f87171;
+    --red-soft: rgba(248,113,113,0.08);
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', 'Noto Sans SC', system-ui, sans-serif;
+    padding: 20px 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 680px; margin: 0 auto; }
+
+  /* ── Header ── */
+  .header { margin-bottom: 28px; }
+  .header-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-end));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 700; color: #fff;
+  }
+  .header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .header p { font-size: 12.5px; color: var(--dim); line-height: 1.55; margin-top: 6px; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface); border-radius: 12px;
+    border: 1px solid var(--border); margin-bottom: 14px;
+  }
+  .card-inner { padding: 14px 16px; }
+
+  /* ── Key Section ── */
+  .key-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .key-top-left { display: flex; align-items: center; gap: 8px; }
+  .key-top-left span { font-size: 13px; font-weight: 600; }
+  .pill {
+    display: inline-block; font-size: 11px; font-weight: 500;
+    padding: 2px 8px; border-radius: 6px;
+  }
+  .pill-green { color: var(--green); background: rgba(52,211,153,0.12); }
+  .key-link { font-size: 11.5px; color: var(--accent); text-decoration: none; }
+  .key-link:hover { text-decoration: underline; }
+
+  .key-row { display: flex; gap: 6px; }
+  .key-input-wrap {
+    flex: 1; display: flex; align-items: center;
+    background: var(--surface-alt); border-radius: 8px;
+    border: 1px solid var(--border); padding: 0 10px;
+    transition: border-color 0.15s;
+  }
+  .key-input-wrap:focus-within { border-color: var(--border-focus); }
+  .key-input {
+    flex: 1; border: none; background: none; outline: none;
+    color: var(--text); font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px; padding: 9px 0;
+  }
+  .key-input::placeholder { color: var(--dim); }
+  .btn-eye {
+    background: none; border: none; cursor: pointer;
+    color: var(--dim); font-size: 13px; padding: 4px;
+  }
+  .btn-save {
+    padding: 0 14px; border-radius: 8px; border: none;
+    background: var(--accent); color: #fff; font-size: 12px;
+    font-weight: 600; cursor: pointer; white-space: nowrap;
+    font-family: inherit;
+  }
+  .btn-clear {
+    padding: 0 14px; border-radius: 8px;
+    border: 1px solid var(--border); background: none;
+    color: var(--dim); font-size: 12px; cursor: pointer;
+    white-space: nowrap; font-family: inherit;
+  }
+  .key-note {
+    margin-top: 8px; font-size: 11px; color: var(--dim);
+    line-height: 1.5; display: flex; gap: 5px;
+  }
+
+  /* ── Upload ── */
+  .upload {
+    border: 2px dashed var(--border); border-radius: 12px;
+    padding: 40px 20px; text-align: center; cursor: pointer;
+    background: var(--surface); transition: border-color 0.2s, background 0.2s;
+  }
+  .upload:hover { border-color: var(--border-focus); background: var(--surface-alt); }
+  .upload-icon { font-size: 30px; margin-bottom: 10px; opacity: 0.6; }
+  .upload-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .upload-sub { font-size: 12px; color: var(--dim); }
+
+  /* ── File Info ── */
+  .file-bar {
+    padding: 12px 16px; display: flex; align-items: center;
+    justify-content: space-between; border-bottom: 1px solid var(--border);
+  }
+  .file-name { font-size: 13.5px; font-weight: 600; margin-bottom: 3px; word-break: break-all; }
+  .file-stats { font-size: 11.5px; color: var(--dim); display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-swap {
+    background: none; border: 1px solid var(--border); color: var(--dim);
+    border-radius: 8px; padding: 5px 12px; font-size: 11.5px;
+    cursor: pointer; font-family: inherit; flex-shrink: 0;
+  }
+
+  /* ── Actions ── */
+  .actions { padding: 14px 16px; }
+  .btn-start {
+    width: 100%; padding: 11px; border: none; border-radius: 10px;
+    font-size: 14.5px; font-weight: 600; cursor: pointer;
+    font-family: inherit; letter-spacing: -0.01em;
+    background: var(--accent); color: #fff;
+  }
+  .btn-start:disabled {
+    background: var(--surface-alt); color: var(--dim);
+    opacity: 0.6; cursor: not-allowed;
+  }
+  .progress-row {
+    display: flex; justify-content: space-between;
+    font-size: 12.5px; margin-bottom: 8px; color: var(--dim);
+  }
+  .progress-pct { color: var(--accent); font-weight: 600; }
+  .progress-bar {
+    height: 5px; background: var(--border); border-radius: 3px;
+    overflow: hidden; margin-bottom: 10px;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-end));
+    transition: width 0.4s ease;
+  }
+  .progress-note { font-size: 11px; color: var(--dim); margin-bottom: 10px; }
+  .btn-cancel {
+    width: 100%; padding: 9px; background: none;
+    border: 1px solid var(--border); color: var(--dim);
+    border-radius: 10px; font-size: 12.5px; cursor: pointer; font-family: inherit;
+  }
+  .done-row { display: flex; gap: 8px; }
+  .btn-download {
+    flex: 1; padding: 11px; background: var(--green); color: #000;
+    border: none; border-radius: 10px; font-size: 14.5px;
+    font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-redo {
+    padding: 11px 16px; background: none;
+    border: 1px solid var(--border); color: var(--dim);
+    border-radius: 10px; font-size: 12.5px; cursor: pointer; font-family: inherit;
+  }
+  .btn-retry {
+    width: 100%; padding: 11px; border: 1px solid var(--border);
+    background: none; color: var(--text); border-radius: 10px;
+    font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+
+  /* ── Error ── */
+  .error-msg {
+    margin-top: 12px; padding: 10px 14px; background: var(--red-soft);
+    border: 1px solid rgba(248,113,113,0.2); border-radius: 10px;
+    font-size: 12.5px; color: var(--red);
+  }
+
+  /* ── Preview ── */
+  .preview-section { border-top: 1px solid var(--border); padding: 12px 16px; }
+  .preview-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .preview-label { font-size: 12.5px; font-weight: 600; }
+  .tab-group { display: flex; background: var(--bg); border-radius: 7px; padding: 2px; gap: 2px; }
+  .tab-btn {
+    padding: 4px 12px; font-size: 11.5px; font-weight: 500;
+    border: none; border-radius: 5px; cursor: pointer;
+    font-family: inherit; background: transparent; color: var(--dim);
+  }
+  .tab-btn.active { background: var(--surface-alt); color: var(--text); }
+  .preview-box {
+    max-height: 280px; overflow-y: auto; background: var(--bg);
+    border-radius: 8px; padding: 10px 12px;
+    font-size: 11.5px; font-family: 'JetBrains Mono', monospace;
+    line-height: 1.65; color: var(--dim);
+  }
+  .cue-item { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .cue-item:last-child { border-bottom: none; }
+  .cue-time { color: var(--accent); font-size: 10.5px; margin-bottom: 1px; opacity: 0.7; }
+  .cue-text { color: var(--text); white-space: pre-wrap; }
+  .cue-more { text-align: center; font-size: 11px; color: var(--dim); padding: 6px 0; }
+
+  /* ── Footer ── */
+  .footer {
+    margin-top: 20px; text-align: center;
+    font-size: 10.5px; color: var(--dim); opacity: 0.5; line-height: 1.6;
+  }
+
+  /* Scrollbar */
+  .preview-box::-webkit-scrollbar { width: 5px; }
+  .preview-box::-webkit-scrollbar-track { background: transparent; }
+  .preview-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-row">
+      <div class="logo">字</div>
+      <h1>VTT 字幕翻译</h1>
+    </div>
+    <p>上传 .vtt 字幕文件，翻译为简体中文。支持中英日韩混合、繁转简。使用 Gemini API 免费额度。</p>
+  </div>
+
+  <!-- API Key -->
+  <div class="card">
+    <div class="card-inner">
+      <div class="key-top">
+        <div class="key-top-left">
+          <span>Gemini API Key</span>
+          <span id="pill-saved" class="pill pill-green hidden">已保存到浏览器</span>
+        </div>
+        <a class="key-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">免费获取 →</a>
+      </div>
+      <div class="key-row">
+        <div class="key-input-wrap">
+          <input id="key-input" class="key-input" type="password" placeholder="粘贴你的 API Key…" spellcheck="false" autocomplete="off">
+          <button id="btn-eye" class="btn-eye">👁</button>
+        </div>
+        <button id="btn-save-key" class="btn-save hidden">保存</button>
+        <button id="btn-clear-key" class="btn-clear hidden">清除</button>
+      </div>
+      <div class="key-note">
+        <span style="flex-shrink:0">🔒</span>
+        <span>Key 仅保存在你的浏览器本地，不会上传到任何服务器。翻译请求从浏览器直接发送到 Google API。</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload -->
+  <div id="upload-area" class="upload">
+    <div class="upload-icon">⬆</div>
+    <div class="upload-title">拖放 .vtt 文件到这里</div>
+    <div class="upload-sub">或点击选择文件</div>
+    <input id="file-input" type="file" accept=".vtt" style="display:none">
+  </div>
+
+  <!-- Error -->
+  <div id="error-box" class="error-msg hidden"></div>
+
+  <!-- File Panel -->
+  <div id="file-panel" class="card hidden" style="overflow:hidden">
+    <!-- Stats -->
+    <div class="file-bar">
+      <div>
+        <div id="file-name" class="file-name"></div>
+        <div class="file-stats">
+          <span id="stat-cues"></span>
+          <span id="stat-chars"></span>
+          <span id="stat-batches"></span>
+          <span id="stat-time"></span>
+        </div>
+      </div>
+      <button id="btn-swap" class="btn-swap">换文件</button>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+      <div id="act-idle">
+        <button id="btn-start" class="btn-start" disabled>请先填写 API Key</button>
+      </div>
+      <div id="act-progress" class="hidden">
+        <div class="progress-row">
+          <span id="progress-text">翻译中…</span>
+          <span id="progress-pct" class="progress-pct">0%</span>
+        </div>
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill" style="width:0%"></div></div>
+        <div class="progress-note">Gemini 免费额度限速 ~15次/分钟，每批间隔约 4 秒</div>
+        <button id="btn-cancel" class="btn-cancel">取消</button>
+      </div>
+      <div id="act-done" class="done-row hidden">
+        <button id="btn-download" class="btn-download">⬇ 下载翻译结果</button>
+        <button id="btn-redo" class="btn-redo">重新翻译</button>
+      </div>
+      <div id="act-error" class="hidden">
+        <button id="btn-retry" class="btn-retry">重试</button>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div id="preview-section" class="preview-section">
+      <div class="preview-top">
+        <span class="preview-label">字幕预览</span>
+        <div id="tab-group" class="tab-group hidden">
+          <button class="tab-btn active" data-tab="original">原文</button>
+          <button class="tab-btn" data-tab="translated">译文</button>
+        </div>
+      </div>
+      <div id="preview-box" class="preview-box"></div>
+    </div>
+  </div>
+
+  <div class="footer">Gemini API 驱动 · 免费额度 · 数据不经过第三方服务器 · 时间轴保持不变</div>
+</div>
+
+<script>
+// ─── Config ─────────────────────────────────────────────────────────────────
+const BATCH_CHAR_LIMIT = 3000;
+const GEMINI_MODEL = 'gemini-2.0-flash';
+const SK = 'vtt_tr_gk';
+
+// ─── Key Storage (obfuscated) ───────────────────────────────────────────────
+const ob = s => { try { return btoa(s.split('').reverse().join('')) } catch { return '' } };
+const de = s => { try { return atob(s).split('').reverse().join('') } catch { return '' } };
+const ldKey = () => { try { const r = localStorage.getItem(SK); return r ? de(r) : '' } catch { return '' } };
+const svKey = k => { try { k ? localStorage.setItem(SK, ob(k)) : localStorage.removeItem(SK) } catch {} };
+const clKey = () => { try { localStorage.removeItem(SK) } catch {} };
+
+// ─── State ──────────────────────────────────────────────────────────────────
+let apiKey = '', keySaved = false, keyVisible = false;
+let fileName = '', parsedHeader = '', parsedCues = [], translatedCues = null;
+let status = 'idle'; // idle | translating | done | error
+let aborted = false;
+
+// ─── DOM ────────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const keyInput = $('key-input'), pillSaved = $('pill-saved');
+const btnEye = $('btn-eye'), btnSave = $('btn-save-key'), btnClear = $('btn-clear-key');
+const uploadArea = $('upload-area'), fileInput = $('file-input');
+const errorBox = $('error-box');
+const filePanel = $('file-panel');
+const actIdle = $('act-idle'), actProg = $('act-progress'), actDone = $('act-done'), actErr = $('act-error');
+const btnStart = $('btn-start');
+const progText = $('progress-text'), progPct = $('progress-pct'), progFill = $('progress-fill');
+const tabGroup = $('tab-group'), previewBox = $('preview-box');
+
+// ─── VTT Parser ─────────────────────────────────────────────────────────────
+function parseVTT(text) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const cues = [];
+  let i = 0, header = '';
+  while (i < lines.length) {
+    if (/^\d+$/.test(lines[i]?.trim()) && lines[i+1]?.includes('-->')) break;
+    if (lines[i]?.includes('-->')) break;
+    header += lines[i] + '\n'; i++;
+  }
+  while (i < lines.length) {
+    if (!lines[i]?.trim()) { i++; continue; }
+    let id = null;
+    if (/^\d+$/.test(lines[i].trim()) && lines[i+1]?.includes('-->')) { id = lines[i].trim(); i++; }
+    if (lines[i]?.includes('-->')) {
+      const timing = lines[i]; i++;
+      const tl = [];
+      while (i < lines.length && lines[i]?.trim() !== '') { tl.push(lines[i]); i++; }
+      cues.push({ id, timing, text: tl.join('\n') });
+    } else { i++; }
+  }
+  return { header: header.trim(), cues };
+}
+
+function rebuildVTT(header, cues) {
+  let out = header + '\n\n';
+  cues.forEach(c => {
+    if (c.id !== null) out += c.id + '\n';
+    out += c.timing + '\n' + c.text + '\n\n';
+  });
+  return out.trim() + '\n';
+}
+
+function batchCues(cues) {
+  const batches = []; let cur = [], len = 0;
+  for (let i = 0; i < cues.length; i++) {
+    const l = cues[i].text.length;
+    if (len + l > BATCH_CHAR_LIMIT && cur.length > 0) { batches.push(cur); cur = []; len = 0; }
+    cur.push(i); len += l;
+  }
+  if (cur.length > 0) batches.push(cur);
+  return batches;
+}
+
+// ─── Gemini API ─────────────────────────────────────────────────────────────
+async function translateBatch(texts, key, retries = 2) {
+  const prompt = `You are a professional subtitle translator. Translate ALL the following subtitle lines into Simplified Chinese (简体中文).
+
+Rules:
+- If a line is already in Simplified Chinese, keep it unchanged.
+- Convert Traditional Chinese to Simplified Chinese.
+- Translate English/Japanese/Korean/other languages to Simplified Chinese.
+- Keep numbers, timestamps, special characters as-is.
+- Maintain the EXACT same number of lines in output.
+- Return ONLY a JSON array of strings. No explanation, no markdown fences, no backticks.
+
+Input (${texts.length} lines):
+${JSON.stringify(texts)}`;
+
+  for (let a = 0; a <= retries; a++) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.1 },
+        }),
+      });
+      if (resp.status === 429) { await sleep(3000 * (a + 1)); continue; }
+      if (resp.status === 400 || resp.status === 403) {
+        const e = await resp.json().catch(() => ({}));
+        throw new Error(e?.error?.message || `API 错误 ${resp.status}`);
+      }
+      if (!resp.ok) throw new Error(`API ${resp.status}`);
+      const data = await resp.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleaned = raw.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+      const parsed = JSON.parse(cleaned);
+      if (Array.isArray(parsed) && parsed.length === texts.length) return parsed;
+      if (a === retries) return texts;
+    } catch (e) {
+      if (e.message.includes('API 错误')) throw e;
+      if (a === retries) { console.error(e); return texts; }
+      await sleep(1500 * (a + 1));
+    }
+  }
+  return texts;
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ─── UI Helpers ─────────────────────────────────────────────────────────────
+function showError(msg) { errorBox.textContent = msg; errorBox.classList.remove('hidden'); }
+function hideError() { errorBox.classList.add('hidden'); }
+
+function updateKeyUI() {
+  pillSaved.classList.toggle('hidden', !keySaved);
+  btnSave.classList.toggle('hidden', !apiKey || keySaved);
+  btnClear.classList.toggle('hidden', !keySaved);
+
+  if (apiKey.trim()) {
+    btnStart.disabled = false;
+    btnStart.textContent = '开始翻译';
+  } else {
+    btnStart.disabled = true;
+    btnStart.textContent = '请先填写 API Key';
+  }
+}
+
+function showAction(which) {
+  [actIdle, actProg, actDone, actErr].forEach(el => el.classList.add('hidden'));
+  which.classList.remove('hidden');
+}
+
+function renderPreview(cues) {
+  const max = 60;
+  let html = '';
+  const show = cues.slice(0, max);
+  show.forEach((c, i) => {
+    html += `<div class="cue-item${i === show.length - 1 ? '" style="border-bottom:none' : ''}">
+      <div class="cue-time">${esc(c.timing)}</div>
+      <div class="cue-text">${esc(c.text)}</div>
+    </div>`;
+  });
+  if (cues.length > max) html += `<div class="cue-more">… 共 ${cues.length} 条，仅显示前 ${max} 条</div>`;
+  previewBox.innerHTML = html;
+}
+
+function esc(s) {
+  const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+}
+
+// ─── File Handling ──────────────────────────────────────────────────────────
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const result = parseVTT(e.target.result);
+      if (result.cues.length === 0) { showError('无法解析 VTT 文件，未找到字幕条目。'); return; }
+      hideError();
+      fileName = file.name;
+      parsedHeader = result.header;
+      parsedCues = result.cues;
+      translatedCues = null;
+      status = 'idle';
+
+      // Show file panel
+      uploadArea.classList.add('hidden');
+      filePanel.classList.remove('hidden');
+      tabGroup.classList.add('hidden');
+      // Set active tab back to original
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'original'));
+
+      const batches = batchCues(parsedCues);
+      const chars = parsedCues.reduce((s, c) => s + c.text.length, 0);
+      $('file-name').textContent = fileName;
+      $('stat-cues').textContent = `${parsedCues.length} 条字幕`;
+      $('stat-chars').textContent = `${chars.toLocaleString()} 字符`;
+      $('stat-batches').textContent = `${batches.length} 批次`;
+      $('stat-time').textContent = `预计 ~${Math.ceil(batches.length * 4.2 / 60)} 分钟`;
+
+      showAction(actIdle);
+      updateKeyUI();
+      renderPreview(parsedCues);
+    } catch { showError('文件解析失败。'); }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function resetFile() {
+  filePanel.classList.add('hidden');
+  uploadArea.classList.remove('hidden');
+  parsedCues = []; translatedCues = null; status = 'idle';
+  fileInput.value = '';
+}
+
+// ─── Translation ────────────────────────────────────────────────────────────
+async function startTranslation() {
+  if (!parsedCues.length || !apiKey.trim()) return;
+  aborted = false;
+  status = 'translating';
+  hideError();
+  showAction(actProg);
+
+  const batches = batchCues(parsedCues);
+  const results = parsedCues.map(c => c.text);
+
+  for (let bi = 0; bi < batches.length; bi++) {
+    if (aborted) { status = 'idle'; showAction(actIdle); return; }
+
+    const indices = batches[bi];
+    const texts = indices.map(i => parsedCues[i].text);
+
+    try {
+      const out = await translateBatch(texts, apiKey.trim());
+      indices.forEach((idx, j) => { results[idx] = out[j]; });
+    } catch (e) {
+      showError(e.message || '翻译出错');
+      status = 'error';
+      showAction(actErr);
+      return;
+    }
+
+    const done = bi + 1, total = batches.length;
+    const pct = Math.round(done / total * 100);
+    progText.textContent = `翻译中… ${done}/${total} 批`;
+    progPct.textContent = `${pct}%`;
+    progFill.style.width = `${pct}%`;
+
+    if (bi < batches.length - 1) await sleep(4200);
+  }
+
+  translatedCues = parsedCues.map((c, i) => ({ ...c, text: results[i] }));
+  status = 'done';
+  showAction(actDone);
+  tabGroup.classList.remove('hidden');
+  // Auto-switch to translated preview
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'translated'));
+  renderPreview(translatedCues);
+}
+
+function downloadResult() {
+  if (!translatedCues) return;
+  const vtt = rebuildVTT(parsedHeader, translatedCues);
+  const blob = new Blob([vtt], { type: 'text/vtt;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${fileName.replace(/\.vtt$/i, '') || 'subtitles'}_zh.vtt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─── Events ─────────────────────────────────────────────────────────────────
+
+// Key
+keyInput.addEventListener('input', () => { apiKey = keyInput.value; keySaved = false; hideError(); updateKeyUI(); });
+btnEye.addEventListener('click', () => {
+  keyVisible = !keyVisible;
+  keyInput.type = keyVisible ? 'text' : 'password';
+  btnEye.textContent = keyVisible ? '🙈' : '👁';
+});
+btnSave.addEventListener('click', () => { if (apiKey.trim()) { svKey(apiKey.trim()); keySaved = true; updateKeyUI(); } });
+btnClear.addEventListener('click', () => { clKey(); apiKey = ''; keyInput.value = ''; keySaved = false; updateKeyUI(); });
+
+// Upload
+uploadArea.addEventListener('click', () => fileInput.click());
+uploadArea.addEventListener('dragover', e => e.preventDefault());
+uploadArea.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f) loadFile(f); });
+fileInput.addEventListener('change', () => { if (fileInput.files?.[0]) loadFile(fileInput.files[0]); });
+
+// File panel
+$('btn-swap').addEventListener('click', resetFile);
+
+// Actions
+btnStart.addEventListener('click', startTranslation);
+$('btn-cancel').addEventListener('click', () => { aborted = true; });
+$('btn-download').addEventListener('click', downloadResult);
+$('btn-redo').addEventListener('click', () => { showAction(actIdle); startTranslation(); });
+$('btn-retry').addEventListener('click', () => { hideError(); status = 'idle'; showAction(actIdle); });
+
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderPreview(btn.dataset.tab === 'translated' && translatedCues ? translatedCues : parsedCues);
+  });
+});
+
+// ─── Init ───────────────────────────────────────────────────────────────────
+const saved = ldKey();
+if (saved) { apiKey = saved; keyInput.value = saved; keySaved = true; }
+updateKeyUI();
+</script>
+</body>
+</html>
